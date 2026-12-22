@@ -118,6 +118,8 @@ In Settings > Camera > Record Video ([Apple's guide](https://support.apple.com/g
 
 Use plain Video mode. Action and Cinematic modes are untested here.
 
+**On a Mac, add 8 to 12 photos.** `mac_cameras.py` can place a video and photos together, with no marking. After the video, stay at 1x in Photo mode and take one from each corner, one facing each main wall, and a few of cluttered spots, all from places you walked in the video. Measure one long wall with a tape. Hold the phone the same way round for all of them. Photos are sharper and not stabilized, so measure from them. [How far to trust it](skills/blender-anything/SKILL.md#on-a-mac-cameras-without-marking).
+
 **iPhone Duo:** film with the rear cameras; the [selfie view can swap cameras](https://developer.apple.com/videos/play/tech-talks/111465/) when the phone opens or closes. Its [specifications](https://www.apple.com/iphone-duo/specs/) list no LiDAR, so there is no phone scan to set the size. Film something you can measure, such as a door or floor tiles. No real Duo clip has been tried yet.
 
 </details>
@@ -138,7 +140,7 @@ flowchart LR
 ```
 
 1. **Look.** Pull frames, find out when it was filmed and what lights it.
-2. **Mark.** Note where corners, screws and tile joints appear in each frame.
+2. **Mark.** Note where corners, screws and tile joints appear in each frame. On a Mac, `mac_cameras.py` can often replace this step and the next.
 3. **Solve.** Find the cameras and surfaces that explain all the marks at once. Check them against the floor plan, if there is one.
 4. **Build.** A Python script makes the scene from those measurements.
 5. **Match.** Fit exposure and glow, then correct colours.
@@ -157,6 +159,7 @@ To run them yourself, [set up Python](CONTRIBUTING.md#set-up) first.
 | `flatten.py` | look straight at any floor or wall |
 | `scan.py` | clean a 3D scan, find its walls, compare it with the solve |
 | `realityscan.py` | run RealityScan on the frames without its window |
+| `mac_cameras.py` | on a Mac: cameras from a video, photos or both, with no marking |
 | `blender/convert_scan.py` | GLB, FBX, USDZ or STL to PLY |
 | `fit_look.py` | the phone's exposure and lens glow |
 | `compare.py` | side-by-side sheets and colour ratios |

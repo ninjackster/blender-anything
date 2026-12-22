@@ -62,6 +62,8 @@ View the sheets, then single frames at full size. Work out:
 
 If the scene is mostly foliage, terrain, water or crowds, say early that this method fits badly: it needs corners and flat surfaces. Photogrammetry or Gaussian splatting suits those better.
 
+**On a Mac, try the automatic cameras first**: see "On a Mac: cameras without marking" below. If they come out well, skip steps 2 and 3.
+
 Before you start marking, tell the person in a few sentences what you see, what will set the scale, and what was never filmed. Then keep going. This job is long, so add a line when the solve is in, when the first comparison is ready, and when something changes the plan.
 
 ## 2. Mark points
@@ -88,6 +90,33 @@ Read the report rather than just the file:
 - Every point has a standard error in `stderr`. Use it: a desk that is 1.40 m ± 2 cm and one that is 1.40 m ± 30 cm are different facts.
 
 Check scale with `scripts/flatten.py`, which shows the ground from straight above: if the tiles come out at 560 mm instead of 600, everything is 7% small. When two ways of counting tiles both fit, use a second size to decide.
+
+## On a Mac: cameras without marking
+
+macOS has photogrammetry built in, and it takes a video, a folder of photos (HEIC is fine), or both:
+
+```
+uv pip install --python .venv opencv-python-headless
+.venv/bin/python scripts/mac_cameras.py solve work/auto --video clip.mov --photos photos/
+```
+
+It writes one solution per lens, all in the same space: `work/auto/video.json` with its frames in `work/auto/video`, and `work/auto/photos.json` with its frames in `work/auto/photos`. Use each solution only with its own frames. The video frames are shifted slightly to undo stabilization, so do not swap in frames from `frames.py extract`.
+
+Then give it one real distance, the longer the better. Read both ends off two or more images (`frames.py grid work/auto/photos ...`):
+
+```
+.venv/bin/python scripts/mac_cameras.py size work/auto photos 4.20 "3:120,850 5:900,860" "3:2210,840 5:1980,870"
+```
+
+- **Check it before building.** Read how many images were placed and by how much details miss, look at `work/auto/scan/plan.png`, and measure a second known length with `measure.py`. Then lay a few renders over the frames: edges should sit on edges.
+- **Measure from the photos** when there are photos. They are sharper and not stabilized. Use the video for the camera path and for what the photos miss.
+- **Walls** come from a rough mesh and can be bent or missing. Trust points triangulated in two or more images over `on` with a surface from the mesh.
+- **Fall back to marks** (steps 2 and 3) if many images are missing, or a second known length comes out wrong. Plain walls and fast motion do this.
+- **Size** needs both ends seen from well apart. If it prints WEAK SIZE, add images or pick another length.
+- **How far to trust it.** On one made-up courtyard (12 photos and 58 video frames, marks 3 px off), distances of 1 to 8.4 m were typically 1 to 4 cm out, 95% within 6 to 10 cm, and the worst 13 to 17 cm, depending on which length set the size. One real phone clip placed 53 of 63 frames, with no known sizes to check. HEIC photos, HDR clips and a real room with known sizes have not been tried, so check a second length every time.
+- Give it an output folder of its own. It refuses one that holds files it did not make.
+- Photos in portrait and landscape come out as separate sets (`photos`, `photos-2`), and `size` takes marks from one set at a time. Shoot them all the same way round.
+- `scripts/realityscan.py` does a similar job on Windows.
 
 ## With a 3D scan
 

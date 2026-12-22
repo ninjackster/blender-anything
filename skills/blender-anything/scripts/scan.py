@@ -318,6 +318,19 @@ def prepare(a):
     print(f'wrote {a.out}: scan.json, mesh.ply, plan.png (look at it), scene_surfaces.json')
 
 
+def rescale(folder, k):
+    """Make a prepared scan k times larger and call it to scale. Nothing else changes, so surface names stay as they are."""
+    at = lambda f: os.path.join(folder, f); info = load(at('scan.json')); mul = lambda v, by=k: (np.array(v, float) * by).round(5).tolist()
+    info.update(A=(np.array(info['A']) * k).tolist(), t=(np.array(info['t']) * k).tolist(), size=mul(info['size']), voxel=info['voxel'] * k, to_scale=True)
+    for q in info['surfaces'].values(): q.update(d=mul(q['d']), area=mul(q['area'], k * k), corners=mul(q['corners']))
+    for r in info['distances']: r.update(value=r['value'] * k, at=mul(r['at']))
+    save(at('scan.json'), info)
+    with np.load(at('cloud.npz')) as z: P, N = z['P'] * np.float32(k), z['N']
+    np.savez_compressed(at('cloud.npz'), P=P, N=N); V, F = read_ply(at('mesh.ply'))[:2]; write_ply(at('mesh.ply'), V * np.float32(k), F); S = {}
+    for name, q in info['surfaces'].items(): n = np.array(q['n']); u, _ = axes(n); c = np.array(q['corners']) @ u; S[name] = {'type': q['type'], 'n': n, 'd': q['d'], 'u': u, 'lo': [c.min()], 'hi': [c.max()], 'z': float(np.mean(q['corners'], 0)[2])}
+    save(at('scene_surfaces.json'), scene_block(S)); draw_plan(at('plan.png'), P, S)
+
+
 # ------------------------------------------------------------------ align
 def load_scan(folder):
     with np.load(os.path.join(folder, 'cloud.npz')) as z: return load(os.path.join(folder, 'scan.json')), z['P'].astype(float), z['N'].astype(float)
@@ -530,7 +543,35 @@ def feed(a):
     else: print('NO DISTANCES ADDED: mark points "on" two facing surfaces that the scan also found (or floor and ceiling)')
 
 
-# ------------------------------------------------------------------ cameras from RealityScan
+# ------------------------------------------------------------------ cameras from RealityScan (and helpers mac_cameras.py shares)
+def camera_entry(R, pos):
+    """One camera as solution.json holds it. R: rows are right, down, forward."""
+    y = math.atan2(R[2][1], R[2][0]); level = np.array([math.sin(y), -math.cos(y), 0])
+    return {'pos': pos.round(5).tolist(), 'yaw': y, 'pitch': math.asin(float(np.clip(R[2][2], -1, 1))), 'roll': math.atan2(float(R[0] @ np.cross(level, R[2])), float(R[0] @ level)), 'R': R.round(7).tolist(), 'n_marks': 0, 'median_px': None}
+
+
+GROUND = {'type': 'ground', 'normal': [0, 0, 1], 'd': 0.0, 'origin': [0, 0, 0], 'u': [1, 0, 0], 'v': [0, 1, 0]}
+
+
+def solution_surfaces(info, P):
+    """The scan's floor, walls and ceiling as solution.json holds them, with scan points on each."""
+    surf = {'ground': dict(GROUND)}
+    for name, q in info['surfaces'].items():
+        if q['type'] not in ('wall', 'ceiling') and not (q['type'] == 'slope' and q['area'] >= 2): continue    # small slopes are mostly clutter
+        n = np.array(q['n']); d = q['d']; kind = {'wall': 'vertical', 'ceiling': 'level', 'slope': 'plane'}[q['type']]
+        if kind == 'level': n, d = -n, -d                                        # level surfaces keep an upward normal, as the solver writes them
+        u, v = axes(n); origin = np.array(q['corners'][0], float)
+        surf[name] = {'type': kind, 'normal': n.tolist(), 'd': d, 'origin': origin.tolist(), 'u': u.tolist(), 'v': v.tolist()}
+    points = {}                                                                 # scan points stand in for marks: align and flatten.py use them
+    for name, q in surf.items():
+        other = 'floor' if name == 'ground' else name
+        if other not in info['surfaces']: continue
+        m = info['surfaces'][other]; ns, ds = np.array(m['n']), m['d']; C = np.array(m['corners']); lo, hi = C.min(0) - .02, C.max(0) + .02
+        on = P[(np.abs(P @ ns - ds) < .02) & (P >= lo).all(1) & (P <= hi).all(1)]; on = on[::max(1, len(on) // 80)]; on = on - np.outer(on @ ns - ds, ns)
+        points.update({f'{name} scan {i}': p.round(4).tolist() for i, p in enumerate(on)})
+    return surf, points
+
+
 def cameras(a):
     """A solution.json built from RealityScan's cameras and the scan's surfaces, with no hand marking."""
     from PIL import Image
@@ -546,22 +587,8 @@ def cameras(a):
     cams = {}
     for n, q in sorted(rows.items()):
         R = Q @ rs_rotation(q) @ Rl.T; pos = A @ [q[c] for c in ('x', 'y', 'alt')] + info['t']
-        cams[str(n)] = {'pos': pos.round(5).tolist(), 'yaw': math.atan2(R[2][1], R[2][0]), 'pitch': math.asin(float(np.clip(R[2][2], -1, 1))), 'R': R.round(7).tolist(), 'n_marks': 0, 'median_px': None}
-        c = cams[str(n)]; y = c['yaw']; level = np.array([math.sin(y), -math.cos(y), 0]); c['roll'] = math.atan2(float(R[0] @ np.cross(level, R[2])), float(R[0] @ level))
-    surf = {'ground': {'type': 'ground', 'normal': [0, 0, 1], 'd': 0.0, 'origin': [0, 0, 0], 'u': [1, 0, 0], 'v': [0, 1, 0]}}
-    for name, q in info['surfaces'].items():
-        if q['type'] not in ('wall', 'ceiling') and not (q['type'] == 'slope' and q['area'] >= 2): continue    # small slopes are mostly clutter
-        n = np.array(q['n']); d = q['d']; kind = {'wall': 'vertical', 'ceiling': 'level', 'slope': 'plane'}[q['type']]
-        if kind == 'level': n, d = -n, -d                                        # level surfaces keep an upward normal, as the solver writes them
-        u, v = axes(n); origin = np.array(q['corners'][0], float)
-        surf[name] = {'type': kind, 'normal': n.tolist(), 'd': d, 'origin': origin.tolist(), 'u': u.tolist(), 'v': v.tolist()}
-    points = {}                                                                 # scan points stand in for marks: align and flatten.py use them
-    for name, q in surf.items():
-        other = 'floor' if name == 'ground' else name
-        if other not in info['surfaces']: continue
-        m = info['surfaces'][other]; ns, ds = np.array(m['n']), m['d']; C = np.array(m['corners']); lo, hi = C.min(0) - .02, C.max(0) + .02
-        on = P[(np.abs(P @ ns - ds) < .02) & (P >= lo).all(1) & (P <= hi).all(1)]; on = on[::max(1, len(on) // 80)]; on = on - np.outer(on @ ns - ds, ns)
-        points.update({f'{name} scan {i}': p.round(4).tolist() for i, p in enumerate(on)})
+        cams[str(n)] = camera_entry(R, pos)
+    surf, points = solution_surfaces(info, P)
     save(a.out, {'image_size': [W, H], 'extract_fps': a.fps, 'f': float(f), 'k1': float(fk / f), 'surfaces': surf, 'points': points, 'stderr': {}, 'cameras': cams, 'grids': [], 'median_px': None, 'to_scale': info['to_scale'], 'source': 'RealityScan cameras, ' + info['source']})
     write_ply(os.path.join(a.scan, 'aligned.ply'), *read_ply(os.path.join(a.scan, 'mesh.ply'))[:2]); np.savez_compressed(os.path.join(a.scan, 'aligned.npz'), P=P.astype(np.float32))
     spread = np.ptp(np.percentile([q['f_35mm'] for q in rows.values()], [5, 95]))
