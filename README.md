@@ -104,6 +104,23 @@ Five minutes of care here matters more than anything later.
 - Overlap. Each part of the scene should stay in view for a few seconds.
 - Include the floor, and something of known size.
 - Finish where you started.
+- **One lens, no zoom.** Use the main camera at 1x. The solver assumes one lens for the whole clip.
+
+<details>
+<summary><b>On an iPhone, including iPhone Duo</b></summary>
+
+In Settings > Camera > Record Video ([Apple's guide](https://support.apple.com/guide/iphone/change-video-recording-settings-iphc1827d32f/ios); not every model has every switch):
+
+- Turn on **Lock Camera**, so the phone cannot switch lenses while you film. It is off by default.
+- Turn on **Lock White Balance**, so colours do not drift between frames.
+- Turn off **Enhanced Stabilization**. It zooms in slightly.
+- **HDR Video** can stay on, because frames are converted. Off is simpler, and keeps bright lamps and windows closer to what you saw.
+
+Use plain Video mode. Action and Cinematic modes are untested here.
+
+**iPhone Duo:** film with the rear cameras; the [selfie view can swap cameras](https://developer.apple.com/videos/play/tech-talks/111465/) when the phone opens or closes. Its [specifications](https://www.apple.com/iphone-duo/specs/) list no LiDAR, so there is no phone scan to set the size. Film something you can measure, such as a door or floor tiles. No real Duo clip has been tried yet.
+
+</details>
 
 ## How it works
 

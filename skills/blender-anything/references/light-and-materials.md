@@ -22,6 +22,8 @@ What worked and what did not, so you do not have to find out again.
 
 ## Colour
 
+HDR clips are converted to sRGB by `frames.py extract`, with 203 nits as white. Anything brighter, such as a lamp or a window, is squeezed near white, so match surfaces and not highlights.
+
 Use the Standard view transform. It is closest to what a phone saves, and clips highlights in a similar way.
 
 Work in this order, rendering between steps:

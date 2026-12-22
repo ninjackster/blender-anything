@@ -53,6 +53,7 @@ If it fails, fix the environment or tell the person what is missing. Do not fall
 View the sheets, then single frames at full size. Work out:
 
 - **When it was filmed.** `extract` prints the UTC time; convert it. A clip from 4:47 in the morning has no sun in it, however bright it looks.
+- **Whether `extract` printed a WARNING about a lens or zoom change.** Look at the frames around it. If it is real, mark frames from one side only: the solver has one focal length, and mixing two wrecks the sizes as well as the cameras. It finds sudden jumps, not slow zooms, and can miss one in a dark clip.
 - **What lights it.** Follow shadows back to their source. Often one lamp does nearly everything.
 - **The surfaces**, as a plan: ground, walls, facades, roofs. Rough sizes are fine. Do not assume right angles.
 - **Something of known size**: tiles, bricks, paving, a door (about 2.0 to 2.1 m), a car, an A4 sheet.

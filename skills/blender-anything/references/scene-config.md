@@ -107,6 +107,7 @@ If the far side of a room uses the same tiles but the run between is hidden, its
 | one mark misses by 30 px or more, the rest by 2 | it names something else in that frame |
 | everything in one frame is off | blurred frame, or marks shifted by reading the wrong grid panel |
 | "not solved" frames | too few marks shared with neighbours |
+| every frame after a certain one is "not solved" | the lens or zoom changed there. Solve one side only |
 | large stated errors for free points | all views came from one spot; put the point on a surface or give its height |
 | focal length far from the guess, curved walls | too few marks near the edges, or an ultra-wide lens |
 | sizes all off by the same factor | wrong grid pitch or a miscounted joint |
